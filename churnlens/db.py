@@ -39,3 +39,15 @@ def table(conn: sqlite3.Connection, name: str) -> pd.DataFrame:
     if not re.fullmatch(r"[a-z_]+", name):
         raise ValueError(f"bad table name {name!r}")
     return pd.read_sql_query(f"SELECT * FROM {name}", conn)
+
+
+def query_names() -> list[str]:
+    return sorted(p.stem for p in (SQL_DIR / "queries").glob("*.sql"))
+
+
+def run_query(conn: sqlite3.Connection, name: str, **params) -> pd.DataFrame:
+    """Run sql/queries/<name>.sql with optional named parameters."""
+    path = SQL_DIR / "queries" / f"{name}.sql"
+    if not path.exists():
+        raise KeyError(f"no query {name!r}; available: {query_names()}")
+    return pd.read_sql_query(path.read_text(), conn, params=params or None)

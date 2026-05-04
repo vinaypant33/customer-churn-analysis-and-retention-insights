@@ -93,8 +93,8 @@ def simulate(n_customers: int = 4000, start: str = "2023-01", months: int = 24,
             "revenue": np.round(revenue, 2), "support_tickets": tickets, "used_discount": used_discount,
         }))
 
-        logit = (-3.6 + base[idx]
-                 + 0.55 * np.maximum(0, 1.8 - np.log1p(sessions))
+        logit = (-3.85 + base[idx]
+                 + 1.1 * np.maximum(0, 2.0 - np.log1p(sessions))
                  + 0.45 * np.minimum(tickets + prev_tickets[idx], 4)
                  + 0.6 * (tenure[idx] < 3)
                  + 0.35 * discount_signup[idx])

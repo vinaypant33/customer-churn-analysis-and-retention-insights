@@ -29,6 +29,14 @@ def nice_max(v: float) -> float:
     return 10 * exp
 
 
+def spread_labels(labels: list[list], gap: float = 14) -> list[list]:
+    """Push end-of-line labels apart vertically so they do not overprint."""
+    labels = sorted(labels, key=lambda item: item[0])
+    for i in range(1, len(labels)):
+        labels[i][0] = max(labels[i][0], labels[i - 1][0] + gap)
+    return labels
+
+
 def line_chart(series: dict[str, list[float]], x_labels: list, width=640, height=300,
                y_max: float | None = None, pct=True, title: str = "") -> str:
     left, right, top, bottom = 48, 120, 16, 36
@@ -47,13 +55,16 @@ def line_chart(series: dict[str, list[float]], x_labels: list, width=640, height
     for i in range(0, n, step):
         parts.append(f'<text x="{sx(i):.1f}" y="{top + h + 18}" text-anchor="middle" font-size="11" '
                      f'fill="{MUTED}">{escape(str(x_labels[i]))}</text>')
+    ends = []
     for j, (name, values) in enumerate(series.items()):
         color = PALETTE[j % len(PALETTE)]
         pts = " ".join(f"{sx(i):.1f},{sy(v):.1f}" for i, v in enumerate(values) if v == v)
         parts.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="2.2"/>')
         last = max(i for i, v in enumerate(values) if v == v)
-        parts.append(f'<text x="{sx(last) + 8:.1f}" y="{sy(values[last]) + 4:.1f}" font-size="12" '
-                     f'fill="{color}">{escape(name)} {_fmt(values[last], pct)}</text>')
+        ends.append([sy(values[last]) + 4, sx(last) + 8, color, f"{name} {_fmt(values[last], pct)}"])
+    for y, x, color, text in spread_labels(ends):
+        parts.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="12" fill="{color}">'
+                     f'{escape(text.replace("_", " "))}</text>')
     parts.append("</svg>")
     return "".join(parts)
 

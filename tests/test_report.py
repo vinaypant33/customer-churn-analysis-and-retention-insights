@@ -19,7 +19,7 @@ def test_report_is_self_contained(results):
     assert html.startswith("<!DOCTYPE html>")
     assert "<svg" in html and "<script" not in html
     assert "http://" not in html and "https://" not in html
-    for heading in ("The churn picture", "Cohorts", "What drives churn", "Segments",
+    for heading in ("The churn picture", "Why they say they leave", "Cohorts", "What drives churn", "Segments",
                     "Churn risk score", "Retention plan"):
         assert heading in html
 

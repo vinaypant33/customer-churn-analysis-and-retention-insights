@@ -84,12 +84,22 @@ def render(r: dict) -> str:
                                 f"Monthly churn rate, {km['month'].iloc[0]} to {km['month'].iloc[-1]}. "
                                 f"{r['last_month']} is excluded because it is still open.")))
 
+    totals = r["reasons"].groupby("reason")["cancellations"].sum().sort_values(ascending=False)
+    reasons = r["reasons"].pivot(index="reason", columns="plan", values="share").fillna(0).loc[totals.index]
+    reason_bars = svg.bar_chart([s.replace("_", " ") for s in totals.index],
+                                list(totals / totals.sum()), title="Cancellation reasons",
+                                color=svg.PALETTE[3])
+    parts.append(section(2, "Why they say they leave",
+                         "Reason given at cancellation, all plans, and its share within each plan.",
+                         figure(reason_bars, f"Share of {int(totals.sum()):,} cancellations by stated reason.")
+                         + table(reasons.reset_index(), {c: "{:.0%}" for c in reasons.columns})))
+
     m = r["retention_matrix"]
     ages = [c for c in m.columns if c != "size"]
     heat = svg.heatmap(list(m.index), ages, m[ages].values.tolist(), title="Cohort retention")
     ch = r["curves"]["channel"]
     offer = r["curves"]["signup_offer"]
-    parts.append(section(2, "Cohorts", "Share of each sign-up month still subscribed N months later.",
+    parts.append(section(3, "Cohorts", "Share of each sign-up month still subscribed N months later.",
                          figure(heat, "Rows are sign-up months, columns months since sign-up (%).")
                          + figure(svg.line_chart({c: list(ch[c]) for c in ch.columns}, list(ch.index),
                                                  y_max=1.0, title="Retention by channel"),
@@ -106,7 +116,7 @@ def render(r: dict) -> str:
     bars = svg.bar_chart(labels, list(show["churn_rate"]), list(show["ci_low"]), list(show["ci_high"]),
                          reference=base, title="Churn by attribute")
     odds = r["odds"].head(8)[["feature", "odds_ratio"]]
-    parts.append(section(3, "What drives churn", f"Next-quarter churn across {r['pooled_rows']:,} customer "
+    parts.append(section(4, "What drives churn", f"Next-quarter churn across {r['pooled_rows']:,} customer "
                          "snapshots, with 95% Wilson intervals.",
                          figure(bars, "Quarterly churn rate by attribute; the dashed line is the overall rate.")
                          + "<p>Holding the other factors fixed (logistic regression, odds per standard "
@@ -114,7 +124,7 @@ def render(r: dict) -> str:
                          + table(odds, {"odds_ratio": "{:.2f}"})))
 
     seg = r["segments"]
-    parts.append(section(4, "Segments", f"RFM lifecycle segments at {r['cutoffs']['valid']} and what "
+    parts.append(section(5, "Segments", f"RFM lifecycle segments at {r['cutoffs']['valid']} and what "
                          "happened over the next quarter.",
                          table(seg, {"share": "{:.0%}", "churn_rate": "{:.1%}", "monthly_revenue": "${:.0f}",
                                      "avg_sessions": "{:.1f}", "avg_tickets_3": "{:.2f}",
@@ -123,7 +133,7 @@ def render(r: dict) -> str:
     board = lb.reset_index().rename(columns={"index": "model"})[
         ["model", "roc_auc", "pr_auc", "top10_lift", "top10_capture", "brier"]]
     cal = r["calibration"].assign(bin=lambda c: c["bin"] + 1)
-    parts.append(section(5, "Churn risk score", f"Trained on {', '.join(r['cutoffs']['train'])}; "
+    parts.append(section(6, "Churn risk score", f"Trained on {', '.join(r['cutoffs']['train'])}; "
                          f"validated on {r['cutoffs']['valid']} (labels from the following quarter).",
                          table(board, {"roc_auc": "{:.3f}", "pr_auc": "{:.3f}", "top10_lift": "{:.2f}x",
                                        "top10_capture": "{:.0%}", "brier": "{:.3f}"})
@@ -133,7 +143,7 @@ def render(r: dict) -> str:
 
     pr = r["priorities"][["segment", "customers", "avg_risk", "expected_churners", "revenue_at_risk", "play_detail"]]
     tg = r["targets"].head(15)
-    parts.append(section(6, "Retention plan", f"Customers active in {r['cutoffs']['score']}, scored for the "
+    parts.append(section(7, "Retention plan", f"Customers active in {r['cutoffs']['score']}, scored for the "
                          "next quarter. Revenue at risk = risk x monthly revenue.",
                          table(pr, {"avg_risk": "{:.1%}", "expected_churners": "{:.0f}",
                                     "revenue_at_risk": "${:,.0f}"}, {"play_detail": "play"})

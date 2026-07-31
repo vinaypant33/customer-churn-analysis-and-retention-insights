@@ -16,7 +16,10 @@ FONT = "font-family=\"Georgia, 'Times New Roman', serif\""
 
 
 def _fmt(v: float, pct: bool) -> str:
-    return f"{v:.0%}" if pct else f"{v:,.0f}"
+    if pct:
+        # axis ticks like 2.5% need the decimal; whole percentages do not
+        return f"{v:.0%}" if abs(v * 100 - round(v * 100)) < 1e-9 else f"{v:.1%}"
+    return f"{v:,.0f}"
 
 
 def nice_max(v: float) -> float:
